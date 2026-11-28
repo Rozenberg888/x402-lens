@@ -386,6 +386,12 @@ h2 {
   margin-bottom: 1.1rem;
 }
 
+/* Grid items default to min-width:auto, so a wide <pre> inside one pushes the
+   track wider than its container and the whole page scrolls sideways. */
+.split > * {
+  min-width: 0;
+}
+
 .split-text p {
   color: var(--muted);
   font-size: 1rem;
@@ -409,6 +415,11 @@ h2 {
   border-radius: 0.6rem;
   overflow: hidden;
   box-shadow: var(--shadow);
+  min-width: 0;
+}
+
+.split-code .code {
+  border-radius: 0;
 }
 
 /* ---------- tables ---------- */

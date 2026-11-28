@@ -13,6 +13,7 @@
  */
 
 import { mkdir, readdir, readFile, rm, writeFile, cp } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { marked } from "marked";
@@ -34,6 +35,15 @@ const SITE = {
 const PUBLIC_GUIDES = new Set(["ai-micropayments-with-x402-lens.md"]);
 
 marked.setOptions({ gfm: true, breaks: false });
+
+/**
+ * Content hash of the stylesheet, used as a cache-busting query string.
+ *
+ * GitHub Pages serves assets with a long max-age, so a corrected stylesheet can
+ * stay invisible to returning visitors for a while after a deploy. Deriving the
+ * version from the bytes means the URL changes exactly when the CSS does.
+ */
+let CSS_VERSION = "0";
 
 function escapeHtml(value) {
   return String(value)
@@ -73,7 +83,7 @@ function shell(body, options) {
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="${options.assetPrefix}assets/site.css" />
+  <link rel="stylesheet" href="${options.assetPrefix}assets/site.css?v=${CSS_VERSION}" />
 </head>
 <body>
   <div class="atmosphere" aria-hidden="true"></div>
@@ -147,6 +157,11 @@ async function main() {
     recursive: true,
     force: true,
   }).catch(() => undefined);
+
+  const cssBytes = await readFile(path.join(outDir, "assets", "site.css")).catch(
+    () => Buffer.alloc(0),
+  );
+  CSS_VERSION = createHash("sha256").update(cssBytes).digest("hex").slice(0, 10);
 
   const files = (await readdir(docsDir)).filter(name => name.endsWith(".md"));
   const guides = [];
